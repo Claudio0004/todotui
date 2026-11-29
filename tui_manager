@@ -2,6 +2,7 @@
 
 BS1=$'\x7f'
 BS2=$'\x08'
+CTRLE=$'\x05'
 
 declare -a status=()
 declare -a items=()
@@ -9,32 +10,32 @@ declare item_count
 declare position
 
 init_tui(){
-  printf '\e[?1049h' # enter the alternate screen
+  printf '\e[?1049h' # Enter the alternate screen
   load_items
 
   return 0
 }
 
 exit_tui(){
-  printf '\e[?1049l' # exit the alternate screen
+  printf '\e[?1049l' # Exit the alternate screen
 
   return 0
 }
 
 load_items(){
-  #Check if todolist exists
+  # Check if todolist exists
   if [[ ! -f todolist.txt ]] || [[ ! -f status.txt  ]]; then
     return 0
   fi
 
-  #Populate associative array for the status of each item
+  # Populate associative array for the status of each item
   while read -r line; do
      val=$(echo "$line" | cut -c 3)
      id=$(echo "$line" | cut -c 1)
      status+=("$val")
   done < <(cat status.txt)
 
-  #Populate array for each item
+  # Populate array for each item
   while read -r line; do
     item=$(echo "$line" | cut -c 4-)
     items+=("$item")
@@ -49,7 +50,7 @@ load_items(){
 draw_items(){
   printf '\e[H\e[J'
 
-  #Print out the completed tasks as crossed text
+  # Print out the completed tasks as crossed text
   for i in "${!items[@]}"; do
     id=$((i + 1))
     if [[ "${status[$i]}" == "1"  ]]; then
@@ -58,12 +59,12 @@ draw_items(){
       echo "$id. ${items[i]}"
     fi
   done
-  #Only print the extra line if there is at list one item in the list, so as to not have two blank lines on an empty list
+  # Only print the extra line if there is at list one item in the list, so as to not have two blank lines on an empty list
   if (( ${#items[@]} != 0  )); then
     echo ""
   fi
 
-  #Reset cursor position
+  # Reset cursor position
   for ((i=position; i<=item_count; i++)); do
     printf "\e[1A"
   done
@@ -167,7 +168,7 @@ edit(){
 
   # Read user input, don't skip spaces
   while IFS= read -sn 1 key; do
-    if [[ "$key" == "["  ]]; then # detect arrow keypress
+    if [[ "$key" == "["  ]]; then # Detect arrow keypress
       read -n 1 next
       if [[ "$next" == "C"  ]]; then
         move_right
@@ -175,8 +176,7 @@ edit(){
         move_left
       fi
 
-    elif [[ "$key" == $'\x05' ]]; then
-      # Exit logic here
+    elif [[ "$key" == "$CTRLE" ]]; then # Exit edit mode
       items["$position"]="$text"
       printf "\e[1G" # Move cursor to column 1
       if [ -z "$text"  ]; then
@@ -247,13 +247,13 @@ add(){
 }
 
 commit(){
-  #Update todolist.txt
+  # Update todolist.txt
   rm todolist.txt
   for i in "${!items[@]}"; do
     echo "$i. ${items[$i]}" >> todolist.txt
   done
 
-  #Update status.txt
+  # Update status.txt
   rm status.txt
   for i in "${!status[@]}"; do
     echo "$i ${status[$i]}" >> status.txt
@@ -281,7 +281,7 @@ main(){
       edit
     elif [[ "$cmd" == "a" ]]; then
       add
-    elif [[ "$cmd" == "["  ]]; then # detect arrow keypress
+    elif [[ "$cmd" == "["  ]]; then # Detect arrow keypress
       read -n 1 next
       if [[ "$next" == "A"  ]]; then
         move_up
