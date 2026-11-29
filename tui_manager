@@ -179,7 +179,7 @@ edit(){
       printf "\e8" # Restore cursor position
       return 0
 
-    elif [[ "$key" == 'g'  ]]; then
+    elif is_valid_char "$key"; then
       local new_text="${text:0:$(( xposition ))}"
       new_text="$new_text$key"
       new_text+="${text:$(( $xposition ))}"
@@ -193,6 +193,13 @@ edit(){
     fi
   done
 
+}
+
+is_valid_char() {
+    case $1 in
+        [A-Za-z0-9]|[,\;.:_@#°èé\[\]+*ù§ì^\'?=\)\(/\&%\$£\"!\|\\\`~-]) return 0 ;;
+        *) return 1 ;;
+    esac
 }
 
 commit(){
