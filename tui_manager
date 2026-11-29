@@ -6,8 +6,6 @@ declare item_count
 declare position
 
 init_tui(){
-#  printf '\e7' # save cursor position
-#  printf '\e[H' # move cursor to home position
   printf '\e[?1049h' # enter the alternate screen
   load_items
 
@@ -16,7 +14,6 @@ init_tui(){
 
 exit_tui(){
   printf '\e[?1049l' # exit the alternate screen
-#  printf '\e8' # restore cursor position
 
   return 0
 }
@@ -89,6 +86,33 @@ move_down(){
   return 0
 }
 
+move_right(){
+#  if [ -z $xposition ] || [ -z $bound ]; then
+#    return 1
+#  fi
+
+  if [[ $xposition < $bound ]]; then
+    printf "\e[1C"
+    xposition=$(( $xposition + 1  ))
+  fi
+
+  return 0
+}
+
+move_left(){
+  if [ -z $xposition ]; then
+    return 1
+  fi
+
+  if [[ $xposition > 0 ]]; then
+    printf "\e[1D"
+    xposition=$(( $xposition - 1  ))
+  fi
+
+  return 0
+}
+
+
 mark(){
   if [[ $position < $(( $item_count + 1 ))  ]]; then
     if [[ "${status["$position"]}" == 1 ]]; then
@@ -126,6 +150,50 @@ remove(){
   return 0
 }
 
+edit(){
+  if [[ "${status[$position]}" == 1 ]]; then
+    return 1
+  fi
+
+  local text="${items[$position]}"
+
+  printf "\e7" # Save cursor position
+  printf "\e[3C" # Move cursor 3 units to the right
+
+  local bound=${#text}
+  local xposition=0
+
+  # Read user input
+  while read -sn 1 key; do
+    if [[ "$key" == "["  ]]; then # detect arrow keypress
+      read -n 1 next
+      if [[ "$next" == "C"  ]]; then
+        move_right
+      elif [[ "$next" == "D"  ]]; then
+        move_left
+      fi
+
+    elif [[ "$key" == $'\x05' ]]; then
+      # Exit logic here
+      printf "\e8" # Restore cursor position
+      return 0
+
+    elif [[ "$key" == 'g'  ]]; then
+      local new_text="${text:0:$(( xposition ))}"
+      new_text="$new_text$key"
+      new_text+="${text:$(( $xposition ))}"
+      text="${new_text}"
+
+      printf "%s" "${text:$(( $xposition ))}"
+
+      xposition=$(( $xposition + 1  ))
+      printf "\r\e[$(( $xposition + 3 ))C"
+      bound=$(( $bound + 1  ))
+    fi
+  done
+
+}
+
 commit(){
   #Update todolist.txt
   rm todolist.txt
@@ -157,6 +225,8 @@ main(){
       remove
     elif [[ "$cmd" == "s" ]]; then
       commit
+    elif [[ "$cmd" == "e" ]]; then
+      edit
     elif [[ "$cmd" == "["  ]]; then # detect arrow keypress
       read -n 1 next
       if [[ "$next" == "A"  ]]; then
