@@ -69,7 +69,7 @@ draw_items(){
 }
 
 move_up(){
-  if [[ $position > 0 ]]; then
+  if (( $position > 0 )); then
     printf "\e[1A"
     position=$(( $position - 1  ))
   fi
@@ -78,7 +78,7 @@ move_up(){
 }
 
 move_down(){
-  if [[ $position < $(( $item_count ))  ]]; then
+  if (( $position < $item_count )); then
     printf "\e[1B"
     position=$(( $position + 1 ))
   fi
@@ -87,11 +87,11 @@ move_down(){
 }
 
 move_right(){
-#  if [ -z $xposition ] || [ -z $bound ]; then
-#    return 1
-#  fi
+  if [ -z $xposition ] || [ -z $bound ]; then
+    return 1
+  fi
 
-  if [[ $xposition < $bound ]]; then
+  if (( $xposition <  $bound )) ; then
     printf "\e[1C"
     xposition=$(( $xposition + 1  ))
   fi
@@ -104,7 +104,7 @@ move_left(){
     return 1
   fi
 
-  if [[ $xposition > 0 ]]; then
+  if (( $xposition > 0 )); then
     printf "\e[1D"
     xposition=$(( $xposition - 1  ))
   fi
