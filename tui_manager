@@ -175,6 +175,7 @@ edit(){
 
     elif [[ "$key" == $'\x05' ]]; then
       # Exit logic here
+      items["$position"]="$text"
       printf "\e8" # Restore cursor position
       return 0
 
