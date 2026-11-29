@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+BS1=$'\x7f'
+BS2=$'\x08'
+
 declare -a status=()
 declare -a items=()
 declare item_count
@@ -157,14 +160,13 @@ edit(){
 
   local text="${items[$position]}"
 
-  printf "\e7" # Save cursor position
-  printf "\e[3C" # Move cursor 3 units to the right
+  printf "\e[4G" # Move cursor to column 4
 
   local bound=${#text}
   local xposition=0
 
-  # Read user input
-  while read -sn 1 key; do
+  # Read user input, don't skip spaces
+  while IFS= read -sn 1 key; do
     if [[ "$key" == "["  ]]; then # detect arrow keypress
       read -n 1 next
       if [[ "$next" == "C"  ]]; then
@@ -176,30 +178,72 @@ edit(){
     elif [[ "$key" == $'\x05' ]]; then
       # Exit logic here
       items["$position"]="$text"
-      printf "\e8" # Restore cursor position
+      printf "\e[1G" # Move cursor to column 1
+      if [ -z "$text"  ]; then
+        remove
+      fi
       return 0
 
+    elif [[ "$key" == "$BS1" || "$key" == "$BS2" ]]; then
+      delete_char
+
     elif is_valid_char "$key"; then
-      local new_text="${text:0:$(( xposition ))}"
-      new_text="$new_text$key"
-      new_text+="${text:$(( $xposition ))}"
-      text="${new_text}"
-
-      printf "%s" "${text:$(( $xposition ))}"
-
-      xposition=$(( $xposition + 1  ))
-      printf "\r\e[$(( $xposition + 3 ))C"
-      bound=$(( $bound + 1  ))
+      add_char
     fi
   done
 
 }
 
+add_char() {
+  local new_text="${text:0:$(( xposition ))}"
+  new_text="$new_text$key"
+  new_text+="${text:$(( $xposition ))}"
+  text="${new_text}"
+
+  printf "%s" "${text:$(( $xposition ))}"
+
+  xposition=$(( $xposition + 1  ))
+  printf "\r\e[$(( $xposition + 3 ))C"
+  bound=$(( $bound + 1  ))
+
+  return 0
+}
+
+delete_char() {
+  if (( $xposition==0 )); then
+    return 1
+  fi
+
+  local new_text="${text:0:$(( $xposition - 1 ))}"
+  new_text+="${text:$(( $xposition ))}"
+  text="${new_text}"
+
+  printf "\e[1D\e[0K%s" "${text:$(( $xposition - 1 ))}"
+
+  xposition=$(( $xposition - 1  ))
+  printf "\r\e[$(( $xposition + 3 ))C"
+  bound=$(( $bound - 1  ))
+
+  return 0
+}
+
 is_valid_char() {
     case $1 in
-        [A-Za-z0-9]|[,\;.:_@#°èé\[\]+*ù§ì^\'?=\)\(/\&%\$£\"!\|\\\`~-]) return 0 ;;
+        [A-Za-z0-9]|[\ ,\;.:_@#°èé\[\]+*ù§ì^\'?=\)\(/\&%\$£\"!\|\\\`~-]) return 0 ;;
         *) return 1 ;;
     esac
+}
+
+add(){
+  items+=("")
+  status+=(0)
+
+  position="$item_count"
+  item_count=$(( $item_count +  1 ))
+
+  printf "\e[$item_count;1H" # Move cursor to new line
+  printf "$item_count."
+  edit
 }
 
 commit(){
@@ -235,6 +279,8 @@ main(){
       commit
     elif [[ "$cmd" == "e" ]]; then
       edit
+    elif [[ "$cmd" == "a" ]]; then
+      add
     elif [[ "$cmd" == "["  ]]; then # detect arrow keypress
       read -n 1 next
       if [[ "$next" == "A"  ]]; then
