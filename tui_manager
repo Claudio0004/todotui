@@ -25,6 +25,8 @@ exit_tui(){
 load_items(){
   # Check if todolist exists
   if [[ ! -f todolist.txt ]] || [[ ! -f status.txt  ]]; then
+    position=0
+    item_count=0
     return 0
   fi
 
@@ -73,7 +75,7 @@ draw_items(){
 }
 
 move_up(){
-  if (( $position > 0 )); then
+  if (( "$position" > 0 )); then
     printf "\e[1A"
     position=$(( $position - 1  ))
   fi
@@ -82,7 +84,7 @@ move_up(){
 }
 
 move_down(){
-  if (( $position < $item_count )); then
+  if (( "$position" < "$item_count" )); then
     printf "\e[1B"
     position=$(( $position + 1 ))
   fi
@@ -248,13 +250,13 @@ add(){
 
 commit(){
   # Update todolist.txt
-  rm todolist.txt
+  [ -f todolist.txt ] && rm todolist.txt
   for i in "${!items[@]}"; do
     echo "$i. ${items[$i]}" >> todolist.txt
   done
 
   # Update status.txt
-  rm status.txt
+  [ -f status.txt ] && rm status.txt
   for i in "${!status[@]}"; do
     echo "$i ${status[$i]}" >> status.txt
   done
