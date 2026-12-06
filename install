@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+
+sudo cp "todotui" /usr/bin/
+sudo cp "tui_manager" /usr/bin/
