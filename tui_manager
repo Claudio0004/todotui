@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 
+# Basckspace
 BS1=$'\x7f'
 BS2=$'\x08'
+
 CTRLE=$'\x05'
 
 declare -a status=()
@@ -50,7 +52,7 @@ load_items(){
 }
 
 draw_items(){
-  printf '\e[H\e[J'
+  printf '\e[H\e[J' # clear
 
   # Print out the completed tasks as crossed text
   for i in "${!items[@]}"; do
@@ -71,6 +73,27 @@ draw_items(){
     printf "\e[1A"
   done
 
+  draw_footer
+
+  return 0
+}
+
+draw_footer(){
+  printf "\e7" # Save cursor position
+
+  # Get window size
+  height=$(tput lines)
+
+  # Move cursor to bottom
+  new_height=$(( $height - 1 ))
+  printf "\e[$new_height;2H"
+
+  printf "\e[48;5;255m" # Set background color to white
+  printf "\e[38;5;0m" # Set foreground color to black
+
+  printf "\e[1mA\e[22m: add  \e[1mE\e[22m: edit  \e[1m^E\e[22m: exit edit mode  \e[1mM\e[22m: mark  \e[1mR\e[22m: remove  \e[1mC\e[22m: clear  \e[1mQ\e[22m: quit  \e[1mS\e[22m: save"
+
+  printf "\e8" # Reset cursor position
   return 0
 }
 
