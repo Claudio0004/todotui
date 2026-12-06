@@ -1,5 +1,14 @@
 #!/usr/bin/env bash
 
+DATA_DIR="$HOME/.local/share/todolist"
+TODOLIST_FILE="$DATA_DIR/todolist.txt"
+STATUS_FILE="$DATA_DIR/status.txt"
+
+if [[ ! -d "$DATA_DIR"  ]]; then
+  mkdir "$DATA_DIR"
+fi
+
+
 handleErr(){
   echo "Error: option $1 expected $2 arguments but got $3"
   exit 1
@@ -11,7 +20,7 @@ list(){
   fi
 
   #Check if todolist exists
-  if [[ ! -f todolist.txt ]] || [[ ! -f status.txt  ]]; then
+  if [[ ! -f "$TODOLIST_FILE" ]] || [[ ! -f "$STATUS_FILE"  ]]; then
     echo "Nothing to do."
     return 0
   fi
@@ -22,7 +31,7 @@ list(){
      val=$(echo "$line" | cut -c 3)
      id=$(echo "$line" | cut -c 1)
      status["$id"]="$val"
-  done < <(cat status.txt)
+  done < <(cat "$STATUS_FILE")
 
   #Print out the completed tasks as crossed text
   while read -r line; do
@@ -34,7 +43,7 @@ list(){
     else
       echo "$print_id. $item"
     fi
-  done < <(cat todolist.txt)
+  done < <(cat "$TODOLIST_FILE")
 
   return 0
 }
@@ -45,15 +54,15 @@ add(){
   fi
   
   #Get progressive id from todolist.txt
-  id=`awk 'END{print $1}' todolist.txt 2>/dev/null | cut -c 1`
+  id=`awk 'END{print $1}' "$TODOLIST_FILE" 2>/dev/null | cut -c 1`
   if [[ -z "$id" ]]; then
     id="-1"
   fi
 
   #N. foo bar baz
   item="$((id + 1)). $2"
-  echo "$item" >> todolist.txt
-  echo "$((id + 1)) 0" >> status.txt
+  echo "$item" >> "$TODOLIST_FILE"
+  echo "$((id + 1)) 0" >> "$STATUS_FILE"
   return 0
 }
 
@@ -64,19 +73,19 @@ remove(){
   target=$(($2-1))
 
   #Check if item in list
-  last=`awk 'END{print $1}' todolist.txt 2>/dev/null | cut -c 1`
+  last=`awk 'END{print $1}' "$TODOLIST_FILE" 2>/dev/null | cut -c 1`
   if [[ $target > $last  ]]; then
     echo "Error: no item corresponding to number $2"
     return 1
   fi
 
   #Remove the item
-  sed -i "/$target/d" todolist.txt
-  sed -i "/$target/d" status.txt
+  sed -i "/$target/d" "$TODOLIST_FILE"
+  sed -i "/$target/d" "$STATUS_FILE"
 
   #Update the ids
-  awk -v target=$target '{ if($1 > target) $1=$1-1"."; print $0}' todolist.txt > tmp && mv tmp todolist.txt
-  awk -v target=$target '{ if($1 > target) $1=$1-1; print $0}' status.txt > tmp && mv tmp status.txt
+  awk -v target=$target '{ if($1 > target) $1=$1-1"."; print $0}' "$TODOLIST_FILE" > tmp && mv tmp "$TODOLIST_FILE"
+  awk -v target=$target '{ if($1 > target) $1=$1-1; print $0}' "$STATUS_FILE" > tmp && mv tmp "$STATUS_FILE"
   return 0
 }
 
@@ -87,7 +96,7 @@ mark(){
   id=$(($2-1))
 
   #Get the status
-  old=$(awk -v id="$id" '($1==id) {print $2}' status.txt 2>/dev/null)
+  old=$(awk -v id="$id" '($1==id) {print $2}' "$STATUS_FILE" 2>/dev/null)
   if [[ -z "$old" ]]; then
     echo "Item $2 not found"
     exit 1
@@ -98,13 +107,13 @@ mark(){
   if [[ "$old" == "0"  ]]; then
     new="1"
   fi
-  sed -i "s/$id $old/$id $new/" status.txt
+  sed -i "s/$id $old/$id $new/" "$STATUS_FILE"
   [[ "$new" == "1"  ]] && echo "Item $2 done!" || echo "Item $2 un-checked!"
   return 0
 }
 
 clear(){
-  rm todolist.txt status.txt
+  rm "$TODOLIST_FILE" "$STATUS_FILE"
   echo "Todo list cleared!"
   return 0
 }

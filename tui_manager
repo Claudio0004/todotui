@@ -11,6 +11,14 @@ declare -a items=()
 declare item_count
 declare position
 
+DATA_DIR="$HOME/.local/share/todolist"
+TODOLIST_FILE="$DATA_DIR/todolist.txt"
+STATUS_FILE="$DATA_DIR/status.txt"
+
+if [[ ! -d "$DATA_DIR"  ]]; then
+  mkdir "$DATA_DIR"
+fi
+
 init_tui(){
   printf '\e[?1049h' # Enter the alternate screen
   load_items
@@ -26,7 +34,7 @@ exit_tui(){
 
 load_items(){
   # Check if todolist exists
-  if [[ ! -f todolist.txt ]] || [[ ! -f status.txt  ]]; then
+  if [[ ! -f "$TODOLIST_FILE" ]] || [[ ! -f "$STATUS_FILE"  ]]; then
     position=0
     item_count=0
     return 0
@@ -37,13 +45,13 @@ load_items(){
      val=$(echo "$line" | cut -c 3)
      id=$(echo "$line" | cut -c 1)
      status+=("$val")
-  done < <(cat status.txt)
+  done < <(cat "$STATUS_FILE")
 
   # Populate array for each item
   while read -r line; do
     item=$(echo "$line" | cut -c 4-)
     items+=("$item")
-  done < <(cat todolist.txt)
+  done < <(cat "$TODOLIST_FILE")
 
   item_count=${#items[@]}
   position=$(( $item_count ))
@@ -273,15 +281,15 @@ add(){
 
 commit(){
   # Update todolist.txt
-  [ -f todolist.txt ] && rm todolist.txt
+  [ -f "$TODOLIST_FILE" ] && rm "$TODOLIST_FILE"
   for i in "${!items[@]}"; do
-    echo "$i. ${items[$i]}" >> todolist.txt
+    echo "$i. ${items[$i]}" >> "$TODOLIST_FILE"
   done
 
   # Update status.txt
-  [ -f status.txt ] && rm status.txt
+  [ -f "$STATUS_FILE" ] && rm "$STATUS_FILE"
   for i in "${!status[@]}"; do
-    echo "$i ${status[$i]}" >> status.txt
+    echo "$i ${status[$i]}" >> "$STATUS_FILE"
   done
 }
 
